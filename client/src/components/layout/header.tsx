@@ -11,46 +11,34 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getInitials } from "@/lib/utils";
-import { Bell, Menu, MessageSquare, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { useQuery } from "@tanstack/react-query";
+import { Menu, X, Package, ShieldCheck } from "lucide-react";
 
 export function Header() {
   const [location] = useLocation();
   const { user, logoutMutation } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Fetch unread messages count
-  const { data: conversations } = useQuery({
-    queryKey: ["/api/messages"],
-    enabled: !!user,
-  });
-
-  const unreadCount = Array.isArray(conversations) ? conversations.reduce(
-    (count: number, conv: any) => count + conv.unreadCount,
-    0
-  ) : 0;
-
   const navItems = [
     { path: "/", label: "Home" },
-    { path: "/travelers", label: "Travelers" },
-    { path: "/packages", label: "Packages" },
+    { path: "/track", label: "Track Shipment" },
   ];
 
   return (
     <header className="bg-white shadow-sm sticky top-0 z-50 py-2">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <div className="flex">
-            <div className="flex-shrink-0 flex items-center">
-              <Link href="/" className="text-2xl font-bold bg-gradient-to-r from-[#078930] via-[#FCDD09] to-[#DA121A] bg-clip-text text-transparent" style={{ fontFamily: 'Nyala, serif' }}>
-                LuggageLink
-              </Link>
-            </div>
-            <nav className="hidden sm:ml-6 sm:flex sm:space-x-8">
+          <div className="flex items-center">
+            <Link
+              href="/"
+              className="text-2xl font-bold bg-gradient-to-r from-[#078930] via-[#FCDD09] to-[#DA121A] bg-clip-text text-transparent"
+              style={{ fontFamily: "Nyala, serif" }}
+            >
+              LuggageLink
+            </Link>
+            <nav className="hidden sm:ml-8 sm:flex sm:space-x-8">
               {navItems.map((item) => (
-                <Link 
-                  key={item.path} 
+                <Link
+                  key={item.path}
                   href={item.path}
                   className={`${
                     location === item.path
@@ -61,61 +49,53 @@ export function Header() {
                   {item.label}
                 </Link>
               ))}
+              {user?.isAdmin && (
+                <Link
+                  href="/admin"
+                  className={`${
+                    location === "/admin"
+                      ? "border-primary-500 text-gray-900"
+                      : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
+                  } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
+                >
+                  <ShieldCheck className="h-4 w-4 mr-1" />
+                  Admin
+                </Link>
+              )}
             </nav>
-            <div className="hidden sm:flex sm:ml-4">
-              <Link href="/post">
-                <Button variant="secondary" size="sm" className="whitespace-nowrap">
-                  Post Trip/Package
-                </Button>
-              </Link>
-            </div>
           </div>
 
-          <div className="hidden sm:ml-6 sm:flex sm:items-center sm:space-x-4">
+          <div className="hidden sm:flex sm:items-center sm:space-x-4">
             {user ? (
               <>
-                <Link href="/messages" className="text-gray-500 hover:text-gray-700 px-3 py-2 text-sm font-medium flex items-center">
-                  <MessageSquare className="h-5 w-5 mr-1" />
-                  Messages
-                  {unreadCount > 0 && (
-                    <Badge className="ml-1 bg-primary-100 text-primary-800 hover:bg-primary-200">
-                      {unreadCount}
-                    </Badge>
-                  )}
+                <Link href="/ship">
+                  <Button size="sm" className="whitespace-nowrap">
+                    <Package className="h-4 w-4 mr-2" />
+                    Ship Now
+                  </Button>
                 </Link>
-                <Link href="/dashboard" className="text-gray-500 hover:text-gray-700 px-3 py-2 text-sm font-medium">
-                  My Trips
-                </Link>
-                <button type="button" className="bg-white p-1 rounded-full text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
-                  <span className="sr-only">View notifications</span>
-                  <Bell className="h-6 w-6" />
-                </button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="relative h-8 w-8 rounded-full p-0">
                       <Avatar>
                         <AvatarFallback className="bg-black text-white text-sm font-semibold">
-                          {user ? getInitials(user.firstName, user.lastName) : ""}
+                          {getInitials(user.firstName, user.lastName)}
                         </AvatarFallback>
                       </Avatar>
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem asChild>
-                      <Link href="/profile" className="w-full">
-                        My Profile
-                      </Link>
+                      <Link href="/dashboard" className="w-full">My Shipments</Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link href="/dashboard" className="w-full">
-                        Dashboard
-                      </Link>
+                      <Link href="/profile" className="w-full">My Profile</Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/verify" className="w-full">
-                        Verification
-                      </Link>
-                    </DropdownMenuItem>
+                    {user.isAdmin && (
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin" className="w-full">Admin Panel</Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onClick={() => logoutMutation.mutate()}
@@ -127,126 +107,104 @@ export function Header() {
                 </DropdownMenu>
               </>
             ) : (
-              <Link href="/auth">
-                <Button>Login / Register</Button>
-              </Link>
+              <>
+                <Link href="/track">
+                  <Button variant="outline" size="sm">Track Shipment</Button>
+                </Link>
+                <Link href="/auth">
+                  <Button size="sm">Login / Register</Button>
+                </Link>
+              </>
             )}
           </div>
 
           <div className="-mr-2 flex items-center sm:hidden">
             <button
               type="button"
-              className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500"
+              className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
-              <span className="sr-only">Open main menu</span>
               {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile menu */}
       {mobileMenuOpen && (
         <div className="sm:hidden">
           <div className="pt-2 pb-3 space-y-1">
             {navItems.map((item) => (
-              <Link 
-                key={item.path} 
+              <Link
+                key={item.path}
                 href={item.path}
-                className={`${
-                  location === item.path
-                    ? "bg-primary-50 border-primary-500 text-primary-700"
-                    : "border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700"
-                } block pl-3 pr-4 py-2 border-l-4 text-base font-medium`}
+                className="block pl-3 pr-4 py-2 border-l-4 border-transparent text-gray-500 hover:bg-gray-50 hover:text-gray-700 text-base font-medium"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 {item.label}
               </Link>
             ))}
+            {user?.isAdmin && (
+              <Link
+                href="/admin"
+                className="block pl-3 pr-4 py-2 border-l-4 border-transparent text-gray-500 hover:bg-gray-50 hover:text-gray-700 text-base font-medium"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Admin Panel
+              </Link>
+            )}
           </div>
-
-          {user ? (
-            <div className="pt-4 pb-3 border-t border-gray-200">
-              <div className="flex items-center px-4">
-                <div className="flex-shrink-0">
+          <div className="pt-4 pb-3 border-t border-gray-200">
+            {user ? (
+              <>
+                <div className="flex items-center px-4 mb-3">
                   <Avatar>
-                    <AvatarFallback className="bg-primary-500 text-white">
+                    <AvatarFallback className="bg-black text-white">
                       {getInitials(user.firstName, user.lastName)}
                     </AvatarFallback>
                   </Avatar>
-                </div>
-                <div className="ml-3">
-                  <div className="text-base font-medium text-gray-800">
-                    {user.firstName} {user.lastName}
+                  <div className="ml-3">
+                    <div className="text-base font-medium text-gray-800">
+                      {user.firstName} {user.lastName}
+                    </div>
+                    <div className="text-sm text-gray-500">{user.email}</div>
                   </div>
-                  <div className="text-sm font-medium text-gray-500">{user.email}</div>
                 </div>
-                <button className="ml-auto flex-shrink-0 bg-white p-1 rounded-full text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
-                  <span className="sr-only">View notifications</span>
-                  <Bell className="h-6 w-6" />
-                </button>
-              </div>
-              <div className="mt-3 space-y-1">
-                <Link 
-                  href="/profile"
-                  className="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Your Profile
-                </Link>
-                <Link 
-                  href="/dashboard"
-                  className="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Dashboard
-                </Link>
-                <Link 
-                  href="/messages"
-                  className="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Messages
-                  {unreadCount > 0 && (
-                    <Badge className="ml-2 bg-primary-100 text-primary-800 hover:bg-primary-200">
-                      {unreadCount}
-                    </Badge>
-                  )}
-                </Link>
-                <Link 
-                  href="/verify"
-                  className="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Verification
-                </Link>
-                <button
-                  className="block w-full text-left px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100"
-                  onClick={() => {
-                    logoutMutation.mutate();
-                    setMobileMenuOpen(false);
-                  }}
-                  disabled={logoutMutation.isPending}
-                >
-                  Logout
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="pt-4 pb-3 border-t border-gray-200">
-              <div className="px-4 py-2">
-                <Link href="/auth">
-                  <Button
-                    className="w-full"
+                <div className="space-y-1 px-4">
+                  <Link
+                    href="/ship"
+                    className="block py-2 text-base font-medium text-gray-500 hover:text-gray-800"
                     onClick={() => setMobileMenuOpen(false)}
                   >
+                    Ship Now
+                  </Link>
+                  <Link
+                    href="/dashboard"
+                    className="block py-2 text-base font-medium text-gray-500 hover:text-gray-800"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    My Shipments
+                  </Link>
+                  <button
+                    className="block w-full text-left py-2 text-base font-medium text-gray-500 hover:text-gray-800"
+                    onClick={() => {
+                      logoutMutation.mutate();
+                      setMobileMenuOpen(false);
+                    }}
+                  >
+                    Logout
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="px-4 py-2">
+                <Link href="/auth">
+                  <Button className="w-full" onClick={() => setMobileMenuOpen(false)}>
                     Login / Register
                   </Button>
                 </Link>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
     </header>

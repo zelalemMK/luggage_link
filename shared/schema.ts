@@ -2,40 +2,20 @@ import { pgTable, text, serial, integer, boolean, timestamp, real, jsonb } from 
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-
 // ------------------ User schema ------------------
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
-
-  // Firebase UID (unique identifier from Firebase Authentication)
-  firebaseUid: text("firebase_uid").unique().notNull(), // should NOT be default(null 
-
-  // User credentials & profile info
+  firebaseUid: text("firebase_uid").unique().notNull(),
   email: text("email").notNull().unique(),
-  password: text("password").default(""), // Firebase users might not use password
+  password: text("password").default(""),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
-  profileImage: text("profile_image"), // nullable by default in Drizzle
-
-  // Verification status
+  profileImage: text("profile_image"),
   isVerified: boolean("is_verified").default(false),
-  verificationStatus: jsonb("verification_status")
-    .$type<{
-      idVerified: boolean;
-      phoneVerified: boolean;
-      addressVerified: boolean;
-    }>()
-    .default({
-      idVerified: false,
-      phoneVerified: false,
-      addressVerified: false,
-    }),
-
-  // Metadata
+  isAdmin: boolean("is_admin").default(false),
   createdAt: timestamp("created_at").defaultNow(),
-  rating: real("rating").default(0),
-  reviewCount: integer("review_count").default(0),
 });
+
 // ------------------ Email verification ------------------
 export const emailVerifications = pgTable("email_verifications", {
   id: serial("id").primaryKey(),
@@ -44,139 +24,80 @@ export const emailVerifications = pgTable("email_verifications", {
   expiresAt: timestamp("expires_at").notNull(),
 });
 
-// ------------------ Trip schema ------------------
-export const trips = pgTable("trips", {
+// ------------------ Shipment schema ------------------
+// Statuses: pending | picked_up | in_transit | arrived | delivered | cancelled
+export const shipments = pgTable("shipments", {
   id: serial("id").primaryKey(),
+  trackingNumber: text("tracking_number").notNull().unique(),
   userId: integer("user_id").notNull().references(() => users.id),
-  departureAirport: text("departure_airport").notNull(),
-  destinationCity: text("destination_city").notNull(),
-  departureDate: timestamp("departure_date").notNull(),
-  arrivalDate: timestamp("arrival_date").notNull(),
-  airline: text("airline").default(null), // replaced nullable()
-  flightNumber: text("flight_number").notNull(),
-  availableWeight: real("available_weight").notNull(),
-  pricePerKg: real("price_per_kg").notNull(),
-  notes: text("notes").default(null), // replaced nullable()
-  isActive: boolean("is_active").default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-});
 
-// ------------------ Package schema ------------------
-export const packages = pgTable("packages", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  senderCity: text("sender_city").notNull(),
-  receiverCity: text("receiver_city").notNull(),
-  packageType: text("package_type").notNull(),
+  // Sender (US side)
+  senderName: text("sender_name").notNull(),
+  senderPhone: text("sender_phone").notNull(),
+  senderEmail: text("sender_email").notNull(),
+  pickupAddress: text("pickup_address").notNull(),
+  pickupCity: text("pickup_city").notNull(),
+  pickupState: text("pickup_state").notNull(),
+  pickupZip: text("pickup_zip").notNull(),
+
+  // Recipient (Ethiopia side)
+  recipientName: text("recipient_name").notNull(),
+  recipientPhone: text("recipient_phone").notNull(),
+  deliveryAddress: text("delivery_address").notNull(),
+  deliveryCity: text("delivery_city").notNull(),
+
+  // Package details
   weight: real("weight").notNull(),
-  dimensions: jsonb("dimensions").$type<{ length: number; width: number; height: number }>().default(null),
-  deliveryDeadline: timestamp("delivery_deadline").default(null),
-  offeredPayment: real("offered_payment").notNull(),
-  description: text("description").default(null),
-  status: text("status").default("pending"),
-  isActive: boolean("is_active").default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+  dimensions: jsonb("dimensions")
+    .$type<{ length: number; width: number; height: number }>()
+    .default(null),
+  itemsDescription: text("items_description").notNull(),
+  packageType: text("package_type").notNull(),
+  declaredValue: real("declared_value").default(0),
 
-// ------------------ Delivery schema ------------------
-export const deliveries = pgTable("deliveries", {
-  id: serial("id").primaryKey(),
-  tripId: integer("trip_id").notNull().references(() => trips.id),
-  packageId: integer("package_id").notNull().references(() => packages.id),
-  travelerId: integer("traveler_id").notNull().references(() => users.id),
-  senderId: integer("sender_id").notNull().references(() => users.id),
+  // Logistics
+  estimatedPickupDate: timestamp("estimated_pickup_date").default(null),
+  estimatedDeliveryDate: timestamp("estimated_delivery_date").default(null),
   status: text("status").default("pending"),
-  paymentStatus: text("payment_status").default("pending"),
+  statusNotes: text("status_notes").default(null),
+
+  // Payment
+  price: real("price").default(0),
+  paymentStatus: text("payment_status").default("unpaid"),
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").default(null),
-});
-
-// ------------------ Message schema ------------------
-export const messages = pgTable("messages", {
-  id: serial("id").primaryKey(),
-  senderId: integer("sender_id").notNull().references(() => users.id),
-  receiverId: integer("receiver_id").notNull().references(() => users.id),
-  content: text("content").notNull(),
-  isRead: boolean("is_read").default(false),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// ------------------ Review schema ------------------
-export const reviews = pgTable("reviews", {
-  id: serial("id").primaryKey(),
-  reviewerId: integer("reviewer_id").notNull().references(() => users.id),
-  revieweeId: integer("reviewee_id").notNull().references(() => users.id),
-  deliveryId: integer("delivery_id").references(() => deliveries.id).default(null),
-  rating: integer("rating").notNull(),
-  comment: text("comment").default(null),
-  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // ------------------ Insert schemas ------------------
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
-  rating: true,
-  reviewCount: true,
   isVerified: true,
-  verificationStatus: true,
-  // firebaseUid: true,
+  isAdmin: true,
 });
 
-export const insertTripSchema = createInsertSchema(trips).omit({
-  id: true,
-  userId: true,
-  isActive: true,
-  createdAt: true
-}).extend({
-  flightNumber: z.string().min(2, "Flight number is required"),
-  departureAirport: z.string().min(3).refine(value => /^([A-Z]{3}|\w+[\w\s-]*\s*(international|airport|intl).*)$/i.test(value), { message: "Enter valid airport code or full name" }),
-  departureDate: z.coerce.date().refine(date => date >= new Date(), "Must be today or later"),
-  arrivalDate: z.coerce.date().refine(date => date >= new Date(), "Must be today or later")
-});
-
-export const insertPackageSchema = createInsertSchema(packages).omit({
-  id: true,
-  userId: true,
-  isActive: true,
-  createdAt: true,
-  status: true
-});
-
-export const insertDeliverySchema = createInsertSchema(deliveries).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-  status: true,
-  paymentStatus: true
-});
-
-export const insertMessageSchema = createInsertSchema(messages).omit({
-  id: true,
-  createdAt: true,
-  isRead: true
-});
-
-export const insertReviewSchema = createInsertSchema(reviews).omit({
-  id: true,
-  createdAt: true
-});
+export const insertShipmentSchema = createInsertSchema(shipments)
+  .omit({
+    id: true,
+    trackingNumber: true,
+    userId: true,
+    status: true,
+    paymentStatus: true,
+    price: true,
+    createdAt: true,
+    updatedAt: true,
+  })
+  .extend({
+    weight: z.number().positive("Weight must be greater than 0"),
+    senderPhone: z.string().min(7, "Valid phone number required"),
+    recipientPhone: z.string().min(7, "Valid phone number required"),
+    pickupZip: z.string().min(5, "Valid ZIP code required"),
+  });
 
 // ------------------ Types ------------------
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
-export type InsertTrip = z.infer<typeof insertTripSchema>;
-export type Trip = typeof trips.$inferSelect;
-
-export type InsertPackage = z.infer<typeof insertPackageSchema>;
-export type Package = typeof packages.$inferSelect;
-
-export type InsertDelivery = z.infer<typeof insertDeliverySchema>;
-export type Delivery = typeof deliveries.$inferSelect;
-
-export type InsertMessage = z.infer<typeof insertMessageSchema>;
-export type Message = typeof messages.$inferSelect;
-
-export type InsertReview = z.infer<typeof insertReviewSchema>;
-export type Review = typeof reviews.$inferSelect;
+export type InsertShipment = z.infer<typeof insertShipmentSchema>;
+export type Shipment = typeof shipments.$inferSelect;
