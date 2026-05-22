@@ -1,4 +1,4 @@
-FROM node:20-slim AS builder
+FROM node:20-slim
 WORKDIR /app
 
 COPY package*.json ./
@@ -7,17 +7,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:20-slim AS runner
-WORKDIR /app
-
-ENV NODE_ENV=production
-
-COPY package*.json ./
-RUN npm ci --omit=dev
-
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/client/dist ./client/dist
-
 EXPOSE 8080
 
-CMD ["node", "dist/index.js"]
+# Run DB migrations then start the server
+CMD ["sh", "-c", "npx drizzle-kit push && node dist/index.js"]

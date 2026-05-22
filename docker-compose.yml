@@ -1,35 +1,36 @@
 version: "3.9"
 
 services:
-  api:
+  app:
     build: .
-    container_name: luggage-link-api
+    container_name: luggage-link
+    restart: unless-stopped
     ports:
       - "8080:8080"
-    env_file:
-      - .env.local.docker
-    depends_on:
-      - db
-    volumes:
-      - .:/app
-      - /app/node_modules
+    env_file: .env
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       PORT: 8080
-      DATABASE_URL: postgres://postgres:postgres@db:5432/luggage_local
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/luggagelink
+    depends_on:
+      db:
+        condition: service_healthy
 
   db:
     image: postgres:15
     container_name: luggage-link-db
-    restart: always
-    ports:
-      - "5432:5432"
+    restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: luggage_local
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: luggagelink
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   pgdata:
