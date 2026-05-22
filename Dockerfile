@@ -1,15 +1,23 @@
-FROM node:20 AS builder
+FROM node:20-slim AS builder
 WORKDIR /app
 
-# Install dependencies
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
-# Copy full project
 COPY . .
-
-# Build client (Vite) → server/public
 RUN npm run build
 
-# Build server (esbuild creates dist/index.js)
-RUN npm run build:server || true
+FROM node:20-slim AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/client/dist ./client/dist
+
+EXPOSE 8080
+
+CMD ["node", "dist/index.js"]

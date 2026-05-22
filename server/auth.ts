@@ -64,13 +64,7 @@ export function setupAuth(app: Express) {
               email: userRecord.email!,
               firstName: userRecord.displayName?.split(" ")[0] || "Unknown",
               lastName: userRecord.displayName?.split(" ")[1] || "",
-              password: "firebase-auth", // placeholder
-              isVerified: userRecord.emailVerified,
-              verificationStatus: {
-                idVerified: false,
-                phoneVerified: false,
-                addressVerified: false,
-              },
+              password: "firebase-auth",
             });
           }
 
@@ -120,12 +114,6 @@ export function setupAuth(app: Express) {
           firstName,
           lastName,
           password: "firebase-auth",
-          isVerified: decoded.email_verified || false,
-          verificationStatus: {
-            idVerified: false,
-            phoneVerified: false,
-            addressVerified: false,
-          },
         });
       }
 
@@ -159,12 +147,6 @@ export function setupAuth(app: Express) {
         firstName,
         lastName,
         password: "firebase-auth",
-        isVerified: false,
-        verificationStatus: {
-          idVerified: false,
-          phoneVerified: false,
-          addressVerified: false,
-        },
       });
 
       res.status(201).json({
@@ -216,12 +198,6 @@ export function setupAuth(app: Express) {
           firstName,
           lastName,
           password: "firebase-auth",
-          isVerified: true,
-          verificationStatus: {
-            idVerified: false,
-            phoneVerified: false,
-            addressVerified: false,
-          },
         });
       }
 
@@ -251,8 +227,6 @@ export function setupAuth(app: Express) {
     res.json(userWithoutPassword);
   });
 
-  // ✅ Protect all sensitive routes
-  app.use("/api/trips", firebaseAuthMiddleware);
-  app.use("/api/packages", firebaseAuthMiddleware);
-  app.use("/api/messages", firebaseAuthMiddleware);
+  // Protect shipment routes
+  app.use("/api/shipments", firebaseAuthMiddleware);
 }
